@@ -21,7 +21,11 @@ jobs:
           mkdir -p app/src/main/assets
           echo "$GITHUB_REPOSITORY" > app/src/main/assets/repo.txt
           sed -i "s/versionCode [0-9]*/versionCode $((GITHUB_RUN_NUMBER + 100))/" app/build.gradle
-          gradle assembleDebug > log.txt 2>&1 || { grep -A4 'error:' log.txt || tail -n 40 log.txt; exit 1; }
+          if ! gradle assembleDebug > log.txt 2>&1; then
+            { echo '### ERROR'; echo '```'; grep -A4 'error:' log.txt || tail -n 40 log.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            grep 'error:' log.txt | head -n 8 | while read -r l; do echo "::error::$l"; done
+            exit 1
+          fi
       - run: cp app/build/outputs/apk/debug/app-debug.apk Vuzzo.apk
       - uses: actions/upload-artifact@v4
         with:
